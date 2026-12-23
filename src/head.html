@@ -107,9 +107,15 @@ li.hid{background:#f1f5f9;border:2px dashed #cbd5e1!important;color:var(--mut);c
 .notes .key{font-weight:700}.notes .ref{font-weight:700}.notes .blank{border-bottom:1px solid var(--ink)}
 .notes.tm li{color:transparent;background:#e2e8f0;border-radius:8px;cursor:pointer;user-select:none;list-style-position:inside}.notes.tm li *{color:transparent}
 .notes.tm li.rv{color:inherit;background:none}.notes.tm li.rv *{color:inherit}
+.welcome{background:linear-gradient(135deg,#0b1f33,#0d9488);color:#fff;border-radius:16px;padding:16px;margin:4px 0 12px}.welcome h1{margin:0 0 4px;font-size:22px}.welcome p{margin:0;opacity:.9}
+.wbar{height:10px;background:rgba(255,255,255,.25);border-radius:9px;margin:12px 0 6px;overflow:hidden}.wbar i{display:block;height:100%;background:#fff;border-radius:9px}.welcome .wn{font-weight:700;font-size:14px}
+.bigstep{-webkit-appearance:none;appearance:none;white-space:normal;display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;font:inherit;color:var(--ink);cursor:pointer}
+.bigstep .num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--navy);color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.bigstep.alt .num{background:var(--line);font-size:20px}.bigstep .bt{flex:1}.bigstep b{display:block;font-size:19px}.bigstep small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.bigstep .go{flex:none;font-size:30px;color:var(--mut)}
+.help{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:12px 14px;margin:14px 0}.help ol{margin:6px 0 0;padding-left:20px}.help li{margin:4px 0}
 </style></head><body>
 <header><svg viewBox="0 0 64 64"><g transform="rotate(45 32 32)" fill="#fff"><path d="M32 4c2 0 3 2 3 5v16l20 12v5l-20-6v12l6 5v4l-9-3-9 3v-4l6-5V36L9 42v-5l20-12V9c0-3 1-5 3-5z"/></g></svg>
-<div><b>B1 Board Study</b><small>B1 · Base certifying staff · procedure board</small></div></header>
+<div><b>B1 Board Study</b><small>Procedure board · 43 required items</small></div></header>
 <main id="main"></main>
-<nav class="nav"><button data-go="home"><b>🏠</b>Today</button><button data-go="review"><b>🔁</b>Review<span id="dueBadge" style="display:none"></span></button><button data-go="drill"><b>🎯</b>Drill</button><button data-go="req"><b>📋</b>43 Items</button><button data-go="exam"><b>🎓</b>Mock</button></nav>
+<nav class="nav"><button data-go="home"><b>🏠</b>Home</button><button data-go="req"><b>📋</b>43 Items</button><button data-drill="req"><b>✏️</b>Quiz</button><button data-go="review"><b>🔁</b>Mistakes<span id="dueBadge" style="display:none"></span></button></nav>
 <script>

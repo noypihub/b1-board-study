@@ -10,7 +10,7 @@ let S={p:{},xp:0,streak:0,day:''};
 try{const r=LS&&LS.getItem('b1s1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 // v20 memory fields (added, old fields untouched)
 if(!S.sr||typeof S.sr!=='object')S.sr={};      // spaced review: id -> [box, due day, times wrong, times seen]
-if(typeof S.say!=='boolean')S.say=true;          // "say it first" mode
+if(typeof S.say!=='boolean')S.say=false;          // "say it first" mode
 if(!S.td||typeof S.td!=='object')S.td={};
 if(!S.rq||typeof S.rq!=='object')S.rq={};        // required items marked learned        // today's plan ticks
 const save=()=>{try{LS&&LS.setItem('b1s1',JSON.stringify(S))}catch(e){}};
@@ -123,7 +123,7 @@ function vItem(m){const r=RBY[cur]||REQ[0];if(!G)G={tm:false};catalog();const nq
  const cov=r.st==='Full'?'':`<div class="cov">${r.st==='Partial'?'Partly in these notes':'Not in these notes'}: see "Check in the manual" below.</div>`;
  m.innerHTML=`<div class="phead" style="--c:${r.kind==='Document'?'#0d9488':'#2563eb'}"><div class="pcat">Item ${r.n} of 43 · ${r.kind}</div><h1>${esc(r.t)}</h1>${r.w.length?`<div class="ref">📍 Where to find: <b>${esc(r.w[0][1])}</b></div>`:''}</div>
  ${cov}${r.key?`<div class="trick"><b>In one line</b>${r.key}</div>`:''}
- <div class="rowh"><h3>Notes</h3><button class="pchip ${G.tm?'on':''}" data-tm="1">${G.tm?'Show all':'🙈 Test me'}</button></div>
+ <div class="rowh"><h3>Notes</h3><button class="pchip ${G.tm?'on':''}" data-tm="1">${G.tm?'Show all lines':'🙈 Test me'}</button></div>
  ${G.tm?'<p class="hint">Say each line out loud, then tap it to check.</p>':''}
  <div class="notes ${G.tm?'tm':''}">${r.h}</div>
  <div class="ctl">${nq?`<button class="btn" data-drill="req:${r.n}">▶ Quiz this item (${nq})</button>`:''}<button class="btn ${S.rq[r.n]?'':'ghost'}" data-lrn="${r.n}">${S.rq[r.n]?'✓ Learned':'Mark learned'}</button></div>
@@ -141,37 +141,27 @@ function render(){touchDay();const m=$('#main');
 
 // ---------- home
 function recommend(){return PROCS.slice().sort((a,b)=>{const sa=stars(a.id),sb=stars(b.id);if(sa!==sb)return sa-sb;const la=(S.p[a.id]||{}).last||'',lb=(S.p[b.id]||{}).last||'';return la<lb?-1:1})}
-function vHome(m){const ri=REQ.find(r=>!S.rq[r.n]),pl=plan(),due=dueIds().length,rp=recommend()[0],done=(pl.r?1:0)+(pl.w?1:0)+(pl.m?1:0);
- const step=(ok,ico,title,sub,btn)=>`<div class="pstep ${ok?'done':''}"><div class="pico">${ok?'✓':ico}</div><div class="ptx"><b>${title}</b><span>${sub}</span></div>${btn}</div>`;
- m.innerHTML=`<div class="hero"><div><div class="big">${reqDone()}/43</div><div class="sub">items learned</div></div>
- <div><div class="big">${S.streak||0}🔥</div><div class="sub">day streak</div></div>
- <div><div class="big">${level()}</div><div class="sub">level · ${S.xp} XP</div></div></div>
- <div class="plan"><div class="planh"><b>Today's plan</b><span>${done} of 3 done</span></div>
- ${step(pl.r,'🔁','Review',due?`${due} question${due===1?'':'s'} due today`:'Nothing due. Missed questions come back here.',`<button class="sbtn" data-go="review">${due?'Start':'Open'}</button>`)}
- ${step(pl.w,'🎯','Key topics drill','20 questions on the 6 key topics',`<button class="sbtn" data-drill="all">Start</button>`)}
- ${step(pl.m,'📋','Learn one required item',ri?('Item '+ri.n+': '+esc(ri.t)):'All 43 learned. Pick any to revise.',`<button class="sbtn" data-item="${ri?ri.n:1}">Open</button>`)}
- </div>
- <button class="bigbtn" data-go="req"><b>📋 The 43 required items</b><span>QTR/DOC/201 Appendix V: 20 documents and 23 procedures. Learn, test yourself, quiz.</span></button>
- <h2>Key topics</h2><p class="hint">The board asks these on every topic. Green = strong, amber = still shaky, grey = not drilled yet. Tap one to drill it.</p>
- ${HOOKS.map(h=>{const st=topicStat(h[0]);return `<button class="wrow" data-drill="${h[0]}" style="--c:${h[2]}"><span class="wn">${esc(h[1])}</span><span class="wc">${st.strong} / ${st.n} strong</span>${statBar(st)}</button>`}).join('')}
- <div class="ctl"><button class="btn ghost" data-go="hooks">🧠 Read the memory hooks</button></div>
- <div class="toggle"><div><b>Say it first</b><span>In Review and Drill, say the answer out loud before you see the choices. This trains recall, like the board.</span></div><button class="sw ${S.say?'on':''}" data-say="1" aria-label="Say it first"><i></i></button></div>
- <h2>Practice</h2>
+function vHome(m){const ri=REQ.find(r=>!S.rq[r.n]),due=dueIds().length,n=reqDone();
+ const g=(go,ico,t,sub,col)=>`<button class="game" ${go} style="--c:${col}"><b>${ico} ${t}</b><span>${sub}</span></button>`;
+ m.innerHTML=`<div class="welcome"><h1>B1 Board Study</h1><p>The 43 required items for the B1 procedure board. Follow the 3 steps.</p>
+ <div class="wbar"><i style="width:${Math.round(n/43*100)}%"></i></div><p class="wn">${n} of 43 items learned</p></div>
+ <button class="bigstep" data-item="${ri?ri.n:1}"><span class="num">1</span><span class="bt"><b>Learn</b><small>${ri?'Next: item '+ri.n+'. '+esc(ri.t):'All 43 learned. Read any item again.'}</small></span><span class="go">›</span></button>
+ <button class="bigstep" data-drill="req"><span class="num">2</span><span class="bt"><b>Quiz me</b><small>20 questions on the 43 items</small></span><span class="go">›</span></button>
+ <button class="bigstep" data-go="review"><span class="num">3</span><span class="bt"><b>Fix my mistakes</b><small>${due?due+' question'+(due===1?'':'s')+' to fix today':'Nothing yet. Wrong answers come back here.'}</small></span><span class="go">›</span></button>
+ <button class="bigstep alt" data-go="req"><span class="num">📋</span><span class="bt"><b>All 43 items</b><small>Pick any item to read</small></span><span class="go">›</span></button>
+ <div class="help"><b>How to use</b><ol><li>Tap <b>Learn</b>. Read the item.</li><li>Tap <b>Test me</b>. Say each line, then tap it to check.</li><li>Tap <b>Quiz me</b>. Wrong answers wait in <b>Fix my mistakes</b>.</li></ol></div>
+ <h2>More practice</h2>
  <div class="games">
-  <button class="game" data-go="exam" style="--c:#2563eb"><b>🎓 Mock Board</b><span>24 questions, 50/50. Pass 75%.</span></button>
-  <button class="game" data-go="past" style="--c:#be123c"><b>🎯 Board Questions</b><span>${PASTQ.length} real past questions. Say it, then check.</span></button>
-  <button class="game" data-go="sim" style="--c:#dc2626"><b>🛫 Shift Simulator</b><span>Real situations, 3 lives.</span></button>
-  <button class="game" data-go="bank" style="--c:#475569"><b>🗂️ Question Bank</b><span>${BANKQ.length} questions by topic.</span></button>
-  <button class="game" data-go="board" style="--c:#0d9488"><b>📚 Board 20</b><span>The 20 documents.</span></button>
-  <button class="game" data-go="leg" style="--c:#b45309"><b>📜 Legislation (M10)</b><span>Laws, QCARs, Part-66, 145.</span></button>
-  <button class="game" data-go="regs" style="--c:#7c3aed"><b>⚖️ Regulations</b><span>Every Part and its title.</span></button>
-  <button class="game" data-go="where" style="--c:#dc2626"><b>📍 Where to Find</b><span>Answer like the board.</span></button>
-  <button class="game" data-go="man" style="--c:#0f766e"><b>📚 Manuals</b><span>Parts, sections, supplements.</span></button>
-  <button class="game" data-go="defs" style="--c:#ea580c"><b>❓ What is...?</b><span>Meanings in one line.</span></button>
-  <button class="game" data-go="forms" style="--c:#d97706"><b>🧾 Form Match</b><span>Form numbers and uses.</span></button>
+  ${g('data-go="exam"','🎓','Mock Board','24 questions. Pass 75%.','#2563eb')}
+  ${g('data-go="past"','🗣️','Board Questions',PASTQ.length+' real questions','#be123c')}
+  ${g('data-drill="all"','🎯','Key Topics','20 mixed questions','#0d9488')}
+  ${g('data-go="hooks"','🧠','Memory Hooks','Easy ways to remember','#7c3aed')}
+  ${g('data-go="lib"','🛠️','Procedures','Step by step','#d97706')}
+  ${g('data-go="bank"','🗂️','Question Bank',BANKQ.length+' questions','#475569')}
+  ${g('data-go="sim"','🛫','Shift Simulator','Real situations','#dc2626')}
+  ${g('data-go="where"','📍','Where to Find','Answer like the board','#b45309')}
  </div>
- <h2>All procedures</h2><p class="hint">${mastery()}% mastered. Open one, then tap "Test me" to recall the steps.</p>${CATS.map(c=>`<div class="cathead" style="--c:${c[2]}">${c[1]}</div>`+PROCS.filter(p=>p.cat===c[0]).map(p=>card(p)).join('')).join('')}
- <p class="foot">Progress is saved on this phone only. A study aid: the current company manuals always win. B1 Board Study v1</p>`}
+ <p class="foot">Your progress stays on this phone. A study aid: the current company manuals always win.</p>`}
 function card(p){const c=CAT[p.cat];return `<button class="pcard" data-proc="${p.id}" style="--c:${c.col}"><span class="pt">${esc(p.t)}</span><span class="pr">${esc(p.ref)}</span><span class="st">${starStr(stars(p.id))}</span></button>`}
 function vLib(m){m.innerHTML=`<h2>Procedure library</h2>`+CATS.map(c=>`<div class="cathead" style="--c:${c[2]}">${c[1]}</div>`+PROCS.filter(p=>p.cat===c[0]).map(p=>card(p)).join('')).join('')}
 
@@ -215,11 +205,11 @@ function startDrill(t){catalog();const d=dn();
 
 // ---------- review (spaced)
 function vReview(m){const ids=dueIds();
- if(!ids.length){m.innerHTML=`<h2>🔁 Review</h2><div class="result"><div class="big">✅</div><h2>Nothing due today</h2><p>Every question you miss in any game comes back here after 1 day, then 2, 4, 7 and 14 days, until you know it.</p></div><div class="ctl"><button class="btn" data-drill="all">🎯 Key topics drill</button><button class="btn ghost" data-go="home">Home</button></div>`;tick('r');return}
+ if(!ids.length){m.innerHTML=`<h2>🔁 Fix my mistakes</h2><div class="result"><div class="big">✅</div><h2>Nothing due today</h2><p>Every question you miss in any game comes back here after 1 day, then 2, 4, 7 and 14 days, until you know it.</p></div><div class="ctl"><button class="btn" data-drill="all">🎯 Key topics drill</button><button class="btn ghost" data-go="home">Home</button></div>`;tick('r');return}
  view='run';G={kind:'rev',t:'',ids:ids.slice(0,20),i:0,ok:0,first:new Set(),again:new Set(),missed:[]};vRun(m)}
 
 // ---------- one runner for Review and Drill
-function vRun(m){const total=G.ids.length,title=G.kind==='rev'?'🔁 Review':String(G.t).startsWith('req')?'📋 '+(G.t==='req'?'Required items quiz':'Item '+G.t.split(':')[1]+' quiz'):'🎯 '+(G.t==='all'?'Key topics drill':HK[G.t].name);
+function vRun(m){const total=G.ids.length,title=G.kind==='rev'?'🔁 Fix my mistakes':String(G.t).startsWith('req')?'📋 '+(G.t==='req'?'Required items quiz':'Item '+G.t.split(':')[1]+' quiz'):'🎯 '+(G.t==='all'?'Key topics drill':HK[G.t].name);
  const hdr=`<div class="mhead"><button class="x" data-go="${G.kind==='rev'?'home':String(G.t).startsWith('req')?'req':'drill'}">✕</button><div><b>${esc(title)}</b><div class="stg">${Math.min(G.i+1,total)} of ${total}${G.again.size?' · '+G.again.size+' to repeat':''}</div></div><div class="err">✅ ${G.ok}</div></div><div class="pbar"><i style="width:${Math.round(G.i/Math.max(1,total)*100)}%"></i></div>`;
  if(!total){m.innerHTML=hdr+`<p class="hint">No questions found.</p>`;return}
  if(G.i>=total){if(!G.saved){addXP(G.ok*4);tick(G.kind==='rev'?'r':'w');G.saved=1}const fr=G.first.size||1,pc=Math.round(G.ok/fr*100),more=G.kind==='rev'?dueIds().length:0;
